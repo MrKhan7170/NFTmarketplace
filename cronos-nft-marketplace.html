@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CronosVault — NFT Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07080f;
+    --surface: #0d0f1c;
+    --surface2: #131627;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00d4ff;
+    --accent2: #7b5cff;
+    --accent3: #ff5c8a;
+    --text: #f0f2ff;
+    --muted: #6b7299;
+    --card: #0f1120;
+    --glow: 0 0 40px rgba(0,212,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* AMBIENT GRADIENT */
+  .ambient {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .ambient-1 { background: rgba(0,212,255,0.08); top: -200px; right: -100px; }
+  .ambient-2 { background: rgba(123,92,255,0.08); bottom: -200px; left: -100px; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px;
+    height: 68px;
+    background: rgba(7,8,15,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .nav-links {
+    display: flex; gap: 2px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+
+  .chain-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .chain-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  .btn {
+    border: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-weight: 500; transition: all 0.2s; border-radius: 10px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    padding: 9px 20px;
+    font-size: 0.88rem;
+  }
+
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 9px 20px;
+    font-size: 0.88rem;
+  }
+
+  .btn-ghost:hover { background: var(--surface); border-color: rgba(255,255,255,0.15); }
+
+  /* PAGES */
+  .page { display: none; padding-top: 68px; position: relative; z-index: 1; }
+  .page.active { display: block; }
+
+  /* ===== HOME PAGE ===== */
+  .hero {
+    padding: 80px 40px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+  }
+
+  .hero-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(123,92,255,0.1);
+    border: 1px solid rgba(123,92,255,0.25);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.78rem;
+    color: #a78bff;
+    font-weight: 500;
+    margin-bottom: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 3.8rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 .grad {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    margin-bottom: 32px;
+    max-width: 440px;
+  }
+
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .btn-large {
+    padding: 13px 28px;
+    font-size: 0.95rem;
+    border-radius: 12px;
+  }
+
+  .hero-stats {
+    display: flex; gap: 32px; margin-top: 48px;
+  }
+
+  .stat-item { }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-label { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+  /* HERO VISUAL */
+  .hero-visual {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .featured-card {
+    width: 320px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5), var(--glow);
+    animation: float 4s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .featured-img {
+    width: 100%;
+    height: 300px;
+    background: linear-gradient(135deg, #0a1628, #1a0a2e, #0a2020);
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .nft-art {
+    font-size: 5rem;
+    filter: drop-shadow(0 0 30px rgba(0,212,255,0.6));
+    animation: spin-slow 10s linear infinite;
+  }
+
+  @keyframes spin-slow {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(5deg) scale(1.05); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  .featured-img::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(0,212,255,0.15), transparent 70%);
+  }
+
+  .featured-info {
+    padding: 20px;
+  }
+
+  .featured-col {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .col-avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem;
+  }
+
+  .col-name { font-size: 0.82rem; color: var(--muted); }
+
+  .featured-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  .featured-price-row {
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+
+  .price-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+  .price-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .price-usd { font-size: 0.78rem; color: var(--muted); }
+
+  .bid-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .bid-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .floating-badge {
+    position: absolute;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    backdrop-filter: blur(10px);
+  }
+
+  .fb-1 { top: 20px; right: -20px; }
+  .fb-2 { bottom: 20px; left: -30px; }
+  .fb-label { color: var(--muted); font-size: 0.72rem; }
+  .fb-val { font-weight: 600; margin-top: 2px; }
+
+  /* SECTIONS */
+  .section {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px 40px;
+  }
+
+  .section-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .section-sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+  .see-all {
+    color: var(--accent);
+    font-size: 0.88rem;
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .see-all:hover { opacity: 0.7; }
+
+  /* COLLECTION GRID */
+  .collections-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .collection-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .collection-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0,212,255,0.25);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3), var(--glow);
+  }
+
+  .col-banner {
+    height: 100px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .col-body { padding: 40px 16px 16px; position: relative; }
+
+  .col-pfp {
+    position: absolute;
+    top: -28px; left: 16px;
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    border: 3px solid var(--card);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    background: var(--surface2);
+  }
+
+  .col-card-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 4px;
+  }
+
+  .col-card-items { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; }
+
+  .col-card-stats {
+    display: flex; justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .col-stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .col-stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  /* NFT GRID */
+  .nft-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .nft-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .nft-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0,212,255,0.2);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+
+  .nft-img {
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .nft-img::after {
+    content: '♡';
+    position: absolute;
+    top: 10px; right: 12px;
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.3);
+    transition: all 0.2s;
+  }
+
+  .nft-card:hover .nft-img::after { color: var(--accent3); transform: scale(1.2); }
+
+  .nft-info { padding: 14px; }
+
+  .nft-col-name { font-size: 0.75rem; color: var(--accent2); font-weight: 500; margin-bottom: 4px; }
+
+  .nft-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .nft-price-row {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .nft-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .nft-buy-btn {
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.25);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .nft-buy-btn:hover { background: var(--accent); color: #000; }
+
+  /* ===== LAUNCH PAGE ===== */
+  .launch-layout {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 60px 40px;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+
+  .page-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 40px; }
+
+  .steps-nav {
+    display: flex; gap: 0;
+    margin-bottom: 40px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .step-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 10px;
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  .step-btn.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .step-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .step-btn.active .step-num {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+
+  .step-btn.done .step-num {
+    background: rgba(0,212,255,0.2);
+    color: var(--accent);
+  }
+
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+  }
+
+  .form-section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .form-section-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 28px; }
+
+  .form-grid { display: grid; gap: 20px; }
+  .form-grid-2 { grid-template-columns: 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field-full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .label-optional { color: var(--muted); font-weight: 400; }
+
+  input, textarea, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 11px 14px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: rgba(0,212,255,0.4);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.06);
+  }
+
+  textarea { resize: vertical; min-height: 90px; }
+
+  select option { background: var(--surface2); }
+
+  .input-addon {
+    position: relative;
+  }
+  .input-addon input { padding-right: 60px; }
+  .addon-text {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .upload-zone {
+    border: 2px dashed rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .upload-zone:hover {
+    border-color: rgba(0,212,255,0.3);
+    background: rgba(0,212,255,0.03);
+  }
+
+  .upload-zone.drag { border-color: var(--accent); background: rgba(0,212,255,0.06); }
+
+  .upload-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .upload-title { font-weight: 600; margin-bottom: 6px; }
+  .upload-sub { font-size: 0.82rem; color: var(--muted); }
+
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .toggle-info { }
+  .toggle-label { font-size: 0.9rem; font-weight: 500; }
+  .toggle-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  .toggle {
+    width: 44px; height: 24px;
+    background: var(--surface2);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+
+  .toggle.on { background: linear-gradient(90deg, var(--accent), var(--accent2)); border-color: transparent; }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    top: 2px; left: 2px;
+    transition: left 0.3s;
+  }
+
+  .toggle.on::after { left: 22px; }
+
+  .form-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 28px;
+  }
+
+  .hint { font-size: 0.82rem; color: var(--muted); }
+
+  /* ROYALTIES */
+  .royalty-slider { margin-top: 6px; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--val, 5%), var(--surface2) var(--val, 5%));
+    padding: 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,212,255,0.5);
+  }
+
+  .royalty-val {
+    display: flex; justify-content: space-between;
+    font-size: 0.8rem; color: var(--muted); margin-top: 6px;
+  }
+
+  .royalty-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    padding: 10px;
+  }
+
+  /* REVIEW CARD */
+  .review-section { display: none; }
+  .review-section.active { display: block; }
+
+  .review-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  .review-row:last-child { border-bottom: none; }
+  .review-key { color: var(--muted); }
+  .review-val { font-weight: 500; }
+
+  .deploy-card {
+    background: linear-gradient(135deg, rgba(0,212,255,0.05), rgba(123,92,255,0.05));
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 16px;
+    padding: 28px;
+    text-align: center;
+    margin-top: 24px;
+  }
+
+  .deploy-icon { font-size: 3rem; margin-bottom: 12px; }
+  .deploy-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; }
+  .deploy-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+
+  .btn-deploy {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 40px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    width: 100%;
+  }
+
+  .btn-deploy:hover { opacity: 0.85; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,212,255,0.2); }
+
+  /* SUCCESS */
+  .success-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(7,8,15,0.95);
+    z-index: 200;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .success-overlay.show { display: flex; }
+
+  .success-icon {
+    font-size: 5rem;
+    margin-bottom: 24px;
+    animation: bounce-in 0.6s cubic-bezier(0.68,-0.55,0.265,1.55);
+  }
+
+  @keyframes bounce-in {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .success-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+
+  .success-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 8px; max-width: 420px; }
+
+  .success-addr {
+    font-family: monospace;
+    font-size: 0.82rem;
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    padding: 8px 16px;
+    margin: 16px 0 28px;
+  }
+
+  /* EXPLORE PAGE */
+  .explore-header {
+    padding: 50px 40px 0;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .search-input-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-input-wrap input {
+    width: 100%;
+    padding-left: 42px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .filter-chips {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .chip:hover, .chip.active {
+    background: rgba(0,212,255,0.1);
+    border-color: rgba(0,212,255,0.3);
+    color: var(--accent);
+  }
+
+  /* MODAL */
+  .modal-bg {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(7,8,15,0.85);
+    backdrop-filter: blur(6px);
+    z-index: 150;
+    align-items: center; justify-content: center;
+  }
+  .modal-bg.show { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 0;
+    width: 480px;
+    max-width: 95vw;
+    overflow: hidden;
+  }
+
+  .modal-img {
+    height: 220px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .modal-body { padding: 28px; }
+
+  .modal-col { font-size: 0.8rem; color: var(--accent2); font-weight: 500; margin-bottom: 6px; }
+  .modal-name { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; margin-bottom: 16px; }
+
+  .modal-attrs {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .attr {
+    background: rgba(123,92,255,0.1);
+    border: 1px solid rgba(123,92,255,0.2);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+  }
+  .attr-trait { color: var(--accent2); display: block; font-size: 0.7rem; }
+  .attr-val { font-weight: 600; }
+
+  .modal-price-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .modal-price-label { color: var(--muted); font-size: 0.85rem; }
+  .modal-price { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--accent); }
+  .modal-price-usd { font-size: 0.85rem; color: var(--muted); }
+
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-close {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 32px; height: 32px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    border: none;
+    color: var(--text);
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.2); }
+  .modal-wrap { position: relative; }
+
+  /* WALLET MODAL */
+  .wallet-option {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+  .wallet-option:hover { border-color: rgba(0,212,255,0.3); background: rgba(0,212,255,0.04); }
+  .wallet-icon { font-size: 1.8rem; }
+  .wallet-name { font-weight: 600; }
+  .wallet-desc { font-size: 0.8rem; color: var(--muted); }
+
+  /* Gradient backgrounds for cards */
+  .bg-1 { background: linear-gradient(135deg, #0d1b2a, #1a2d4a); }
+  .bg-2 { background: linear-gradient(135deg, #1a0a2e, #2a1050); }
+  .bg-3 { background: linear-gradient(135deg, #0a2020, #0d3030); }
+  .bg-4 { background: linear-gradient(135deg, #2a0a1a, #3a1030); }
+  .bg-5 { background: linear-gradient(135deg, #1a1a0a, #2a2a10); }
+  .bg-6 { background: linear-gradient(135deg, #0a1a2a, #103050); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 30px 40px;
+    display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .footer-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text);
+  }
+  .footer-logo span { color: var(--accent); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .page.active > * { animation: fadeUp 0.4s ease both; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="ambient ambient-1"></div>
+<div class="ambient ambient-2"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">
+    <div class="logo-icon">⬡</div>
+    <div class="logo-text">Cronos<span>Vault</span></div>
+  </div>
+  <ul class="nav-links">
+    <li><a onclick="showPage('home')" id="nav-home" class="active">Home</a></li>
+    <li><a onclick="showPage('explore')" id="nav-explore">Explore</a></li>
+    <li><a onclick="showPage('launch')" id="nav-launch">Launch</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="chain-badge">
+      <div class="chain-dot"></div>
+      Cronos Chain
+    </div>
+    <button class="btn btn-ghost" onclick="showWalletModal()">Connect Wallet</button>
+    <button class="btn btn-primary btn-launch" onclick="showPage('launch')">+ Create</button>
+  </div>
+</nav>
+
+<!-- ===== HOME PAGE ===== -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-content">
+      <div class="hero-label">⚡ Built on Cronos Chain</div>
+      <h1>
+        Discover, Collect &<br><span class="grad">Launch NFTs</span><br>on Cronos
+      </h1>
+      <p>The premier marketplace for Cronos NFTs. Browse thousands of collections, mint your own, and trade with near-zero fees on Crypto.com's EVM chain.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary btn-large" onclick="showPage('explore')">Explore Collections</button>
+        <button class="btn btn-ghost btn-large" onclick="showPage('launch')">Launch Collection</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-value">48K+</div>
+          <div class="stat-label">Collections</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">2.1M</div>
+          <div class="stat-label">NFTs Minted</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">180K</div>
+          <div class="stat-label">Traders</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="featured-card">
+        <div class="featured-img bg-2">
+          <div class="nft-art">🌌</div>
+        </div>
+        <div class="featured-info">
+          <div class="featured-col">
+            <div class="col-avatar">🔷</div>
+            <div class="col-name">Cronos Cosmos</div>
+          </div>
+          <div class="featured-name">Nebula Genesis #001</div>
+          <div class="featured-price-row">
+            <div>
+              <div class="price-label">Current Bid</div>
+              <div class="price-val">8,500 CRO</div>
+              <div class="price-usd">≈ $2,125 USD</div>
+            </div>
+            <button class="bid-btn">Place Bid</button>
+          </div>
+        </div>
+      </div>
+      <div class="floating-badge fb-1">
+        <div class="fb-label">Floor Price</div>
+        <div class="fb-val">1,200 CRO</div>
+      </div>
+      <div class="floating-badge fb-2">
+        <div class="fb-label">24h Volume</div>
+        <div class="fb-val">+47.3%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP COLLECTIONS -->
+  <div class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">🔥 Trending Collections</div>
+        <div class="section-sub">Top performing NFT collections on Cronos this week</div>
+      </div>
+      <a class="see-all" onclick="showPage('explore')">See all →</a>
+    </div>
+    <div class="collections-grid">
+      <div class="collection-card" onclick="showPage('explore')">
+        <div class="col-banner bg-2"></div>
+        <div class="col-body">
+          <div class="col-pfp">🌌</div>
+          <div class="col-card-name">Cronos Cosmos</div>
+          <div class="col-card-items">8,888 items</div>
+          <div class="col-card-stats">
+            <div><div class="col-stat-val">1,200 CRO</div><div class="col-stat-label">Floor</div></div>
+            <div><div class="col-stat-val">840K</div><div class="col-stat-label">Volume</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="collection-card" onclick="showPage('explore')">
+        <div class="col-banner bg-4"></div>
+        <div class="col-body">
+          <div class="col-pfp">🐉</div>
+          <div class="col-card-name">CRO Dragons</div>
+          <div class="col-card-items">5,000 items</div>
+          <div class="col-card-stats">
+            <div><div class="col-stat-val">680 CRO</div><div class="col-stat-label">Floor</div></div>
+            <div><div class="col-stat-val">512K</div><div class="col-stat-label">Volume</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="collection-card" onclick="showPage('explore')">
+        <div class="col-banner bg-3"></div>
+        <div class="col-body">
+          <div class="col-pfp">🌊</div>
+          <div class="col-card-name">Neon Tides</div>
+          <div class="col-card-items">10,000 items</div>
+          <div class="col-card-stats">
+            <div><div class="col-stat-val">430 CRO</div><div class="col-stat-label">Floor</div></div>
+            <div><div class="col-stat-val">298K</div><div class="col-stat-label">Volume</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="collection-card" onclick="showPage('explore')">
+        <div class="col-banner bg-1"></div>
+        <div class="col-body">
+          <div class="col-pfp">⚡</div>
+          <div class="col-card-name">VoltPunks</div>
+          <div class="col-card-items">3,333 items</div>
+          <div class="col-card-stats">
+            <div><div class="col-stat-val">950 CRO</div><div class="col-stat-label">Floor</div></div>
+            <div><div class="col-stat-val">187K</div><div class="col-stat-label">Volume</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURED NFTS -->
+  <div class="section" style="padding-top:0">
+    <div class="section-header">
+      <div>
+        <div class="section-title">✨ Recently Listed</div>
+        <div class="section-sub">Fresh drops on the Cronos blockchain</div>
+      </div>
+      <a class="see-all" onclick="showPage('explore')">See all →</a>
+    </div>
+    <div class="nft-grid" id="home-nft-grid"></div>
+  </div>
+
+  <footer>
+    <div class="footer-logo">Cronos<span>Vault</span></div>
+    <div>© 2024 CronosVault. Built on Cronos Chain.</div>
+    <div>Powered by Crypto.com EVM</div>
+  </footer>
+</div>
+
+<!-- ===== EXPLORE PAGE ===== -->
+<div class="page" id="page-explore">
+  <div class="explore-header">
+    <div class="page-title">Explore NFTs</div>
+    <div class="page-sub" style="margin-bottom:24px">Browse all NFTs across Cronos collections</div>
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search NFTs, collections, creators…" id="search-input">
+      </div>
+      <button class="btn btn-ghost">Filters</button>
+      <select style="width:160px">
+        <option>Recently Listed</option>
+        <option>Price: Low to High</option>
+        <option>Price: High to Low</option>
+        <option>Most Viewed</option>
+      </select>
+    </div>
+    <div class="filter-chips">
+      <div class="chip active">All</div>
+      <div class="chip">Art</div>
+      <div class="chip">Collectibles</div>
+      <div class="chip">Gaming</div>
+      <div class="chip">Music</div>
+      <div class="chip">Photography</div>
+      <div class="chip">Sports</div>
+      <div class="chip">Utility</div>
+    </div>
+  </div>
+  <div class="section" style="padding-top:0">
+    <div class="nft-grid" id="explore-nft-grid"></div>
+  </div>
+</div>
+
+<!-- ===== LAUNCH PAGE ===== -->
+<div class="page" id="page-launch">
+  <div class="launch-layout">
+    <div class="page-title">Launch Your Collection</div>
+    <div class="page-sub">Deploy an ERC-721 NFT collection to Cronos Chain in minutes</div>
+
+    <div class="steps-nav">
+      <button class="step-btn active" id="step-btn-1" onclick="goStep(1)">
+        <span class="step-num">1</span> Collection Info
+      </button>
+      <button class="step-btn" id="step-btn-2" onclick="goStep(2)">
+        <span class="step-num">2</span> Mint Settings
+      </button>
+      <button class="step-btn" id="step-btn-3" onclick="goStep(3)">
+        <span class="step-num">3</span> Review & Deploy
+      </button>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="step-1" class="form-card">
+      <div class="form-section-title">Collection Details</div>
+      <div class="form-section-sub">This information will be displayed publicly on CronosVault</div>
+
+      <div class="form-grid">
+        <div class="field field-full">
+          <label>Collection Name <span style="color:var(--accent3)">*</span></label>
+          <input type="text" id="col-name" placeholder="e.g. Cronos Legends">
+        </div>
+        <div class="field field-full">
+          <label>Symbol <span style="color:var(--accent3)">*</span></label>
+          <input type="text" id="col-symbol" placeholder="e.g. CLEG" style="max-width:200px">
+        </div>
+        <div class="field field-full">
+          <label>Description <span class="label-optional">(optional)</span></label>
+          <textarea id="col-desc" placeholder="Tell the world about your collection…"></textarea>
+        </div>
+        <div class="field field-full">
+          <label>Category</label>
+          <select id="col-cat">
+            <option>Art</option>
+            <option>Collectibles</option>
+            <option>Gaming</option>
+            <option>Music</option>
+            <option>Photography</option>
+            <option>Sports</option>
+            <option>Utility</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Collection Logo <span style="color:var(--accent3)">*</span></label>
+          <div class="upload-zone" id="logo-zone" onclick="triggerUpload('logo-file')">
+            <div class="upload-icon">🖼️</div>
+            <div class="upload-title">Upload Logo</div>
+            <div class="upload-sub">PNG, GIF, WEBP, MP4. Max 100MB</div>
+          </div>
+          <input type="file" id="logo-file" accept="image/*" style="display:none" onchange="handleUpload(this,'logo-zone')">
+        </div>
+        <div class="field">
+          <label>Banner Image <span class="label-optional">(optional)</span></label>
+          <div class="upload-zone" id="banner-zone" onclick="triggerUpload('banner-file')">
+            <div class="upload-icon">🌄</div>
+            <div class="upload-title">Upload Banner</div>
+            <div class="upload-sub">Recommended 1400×400px</div>
+          </div>
+          <input type="file" id="banner-file" accept="image/*" style="display:none" onchange="handleUpload(this,'banner-zone')">
+        </div>
+
+        <div class="field field-full">
+          <label>Website <span class="label-optional">(optional)</span></label>
+          <input type="url" placeholder="https://yourproject.com">
+        </div>
+        <div class="field">
+          <label>Twitter <span class="label-optional">(optional)</span></label>
+          <input type="text" placeholder="@yourproject">
+        </div>
+        <div class="field">
+          <label>Discord <span class="label-optional">(optional)</span></label>
+          <input type="url" placeholder="https://discord.gg/...">
+        </div>
+      </div>
+
+      <div class="form-nav">
+        <div class="hint">Step 1 of 3</div>
+        <button class="btn btn-primary" onclick="goStep(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="step-2" class="form-card" style="display:none">
+      <div class="form-section-title">Mint Configuration</div>
+      <div class="form-section-sub">Configure how users can mint NFTs from your collection</div>
+
+      <div class="form-grid">
+        <div class="field form-grid-2" style="display:grid; grid-template-columns:1fr 1fr; gap:20px; grid-column: 1/-1;">
+          <div class="field">
+            <label>Max Supply <span style="color:var(--accent3)">*</span></label>
+            <input type="number" id="max-supply" placeholder="10000" min="1">
+          </div>
+          <div class="field">
+            <label>Max Per Wallet</label>
+            <input type="number" id="max-per-wallet" placeholder="5" min="1">
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <label>Mint Price (CRO) <span style="color:var(--accent3)">*</span></label>
+          <div class="input-addon">
+            <input type="number" id="mint-price" placeholder="100" min="0" step="0.01">
+            <span class="addon-text">CRO</span>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <label>Creator Royalties</label>
+          <input type="range" id="royalty" min="0" max="15" step="0.5" value="5" oninput="updateRoyalty(this.value)">
+          <div class="royalty-val">
+            <span>0%</span>
+            <span class="royalty-display" id="royalty-display">5%</span>
+            <span>15%</span>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <label>Royalty Recipient Address</label>
+          <input type="text" id="royalty-addr" placeholder="0x...">
+        </div>
+
+        <div class="field field-full">
+          <label>Mint Start Date</label>
+          <input type="datetime-local" id="mint-start">
+        </div>
+
+        <div class="field field-full">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Whitelist / Pre-sale</div>
+              <div class="toggle-desc">Enable an early access phase for whitelisted wallets</div>
+            </div>
+            <div class="toggle" id="whitelist-toggle" onclick="toggle('whitelist-toggle')"></div>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Reveal on Mint</div>
+              <div class="toggle-desc">NFTs start as mystery boxes until you trigger the reveal</div>
+            </div>
+            <div class="toggle on" id="reveal-toggle" onclick="toggle('reveal-toggle')"></div>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Burnable</div>
+              <div class="toggle-desc">Allow holders to burn NFTs to reduce supply</div>
+            </div>
+            <div class="toggle" id="burn-toggle" onclick="toggle('burn-toggle')"></div>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Transferable</div>
+              <div class="toggle-desc">Allow NFT trading on secondary marketplaces</div>
+            </div>
+            <div class="toggle on" id="transfer-toggle" onclick="toggle('transfer-toggle')"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-nav">
+        <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(3)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="step-3" class="form-card" style="display:none">
+      <div class="form-section-title">Review & Deploy</div>
+      <div class="form-section-sub">Confirm your collection details before deploying to Cronos</div>
+
+      <div class="review-row">
+        <span class="review-key">Collection Name</span>
+        <span class="review-val" id="r-name">—</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Symbol</span>
+        <span class="review-val" id="r-symbol">—</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Category</span>
+        <span class="review-val" id="r-cat">—</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Max Supply</span>
+        <span class="review-val" id="r-supply">—</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Mint Price</span>
+        <span class="review-val" id="r-price" style="color:var(--accent)">—</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Royalties</span>
+        <span class="review-val" id="r-royalty">—</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Max Per Wallet</span>
+        <span class="review-val" id="r-per-wallet">—</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Blockchain</span>
+        <span class="review-val">Cronos Mainnet (Chain ID: 25)</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Contract Standard</span>
+        <span class="review-val">ERC-721</span>
+      </div>
+      <div class="review-row">
+        <span class="review-key">Estimated Gas Fee</span>
+        <span class="review-val">~0.5 – 2 CRO</span>
+      </div>
+
+      <div class="deploy-card">
+        <div class="deploy-icon">🚀</div>
+        <div class="deploy-title">Ready to Deploy</div>
+        <div class="deploy-sub">Your smart contract will be deployed to Cronos Mainnet. Make sure your wallet is connected and has enough CRO for gas fees.</div>
+        <button class="btn-deploy" onclick="deploy()">Deploy to Cronos Mainnet</button>
+      </div>
+
+      <div class="form-nav">
+        <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+        <div class="hint">Contract will be verified on CronoScan</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NFT MODAL -->
+<div class="modal-bg" id="nft-modal">
+  <div class="modal-wrap">
+    <div class="modal">
+      <div class="modal-img" id="modal-img"></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-body">
+        <div class="modal-col" id="modal-col"></div>
+        <div class="modal-name" id="modal-name"></div>
+        <div class="modal-attrs" id="modal-attrs"></div>
+        <div class="modal-price-row">
+          <div>
+            <div class="modal-price-label">Current Price</div>
+            <div class="modal-price" id="modal-price"></div>
+            <div class="modal-price-usd" id="modal-price-usd"></div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" style="flex:1;padding:12px">Buy Now</button>
+          <button class="btn btn-ghost" style="padding:12px 16px">Make Offer</button>
+          <button class="btn btn-ghost" style="padding:12px 16px">♡</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WALLET MODAL -->
+<div class="modal-bg" id="wallet-modal">
+  <div class="modal-wrap">
+    <div class="modal">
+      <div class="modal-body">
+        <div class="modal-name">Connect Wallet</div>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:20px">Connect your wallet to trade, collect, and launch NFTs on CronosVault.</p>
+        <div class="wallet-option" onclick="connectWallet('MetaMask')">
+          <div class="wallet-icon">🦊</div>
+          <div><div class="wallet-name">MetaMask</div><div class="wallet-desc">Connect using browser wallet</div></div>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('Crypto.com DeFi')">
+          <div class="wallet-icon">🔵</div>
+          <div><div class="wallet-name">Crypto.com DeFi Wallet</div><div class="wallet-desc">Connect with Crypto.com wallet</div></div>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('WalletConnect')">
+          <div class="wallet-icon">🔗</div>
+          <div><div class="wallet-name">WalletConnect</div><div class="wallet-desc">Scan with any WalletConnect app</div></div>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('Coinbase Wallet')">
+          <div class="wallet-icon">🔵</div>
+          <div><div class="wallet-name">Coinbase Wallet</div><div class="wallet-desc">Connect with Coinbase</div></div>
+        </div>
+        <button class="modal-close" onclick="closeWalletModal()" style="top:14px;right:14px">✕</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS OVERLAY -->
+<div class="success-overlay" id="success-overlay">
+  <div class="success-icon">🎉</div>
+  <div class="success-title">Collection Deployed!</div>
+  <div class="success-sub">Your NFT collection has been successfully deployed to Cronos Mainnet and verified on CronoScan.</div>
+  <div class="success-addr" id="success-addr">0x0000...0000</div>
+  <div style="display:flex;gap:12px">
+    <button class="btn btn-primary btn-large" onclick="closeSuccess()">View Collection</button>
+    <button class="btn btn-ghost btn-large" onclick="copyAddress()">Copy Contract</button>
+  </div>
+</div>
+
+<script>
+// ---- NFT DATA ----
+const nfts = [
+  { id:1, name:'Nebula Genesis #001', col:'Cronos Cosmos', emoji:'🌌', bg:'bg-2', price:'8,500 CRO', usd:'~$2,125', attrs:[{t:'Rarity',v:'Legendary'},{t:'Background',v:'Nebula'},{t:'Type',v:'Genesis'}] },
+  { id:2, name:'Dragon Lord #047', col:'CRO Dragons', emoji:'🐉', bg:'bg-4', price:'2,100 CRO', usd:'~$525', attrs:[{t:'Rarity',v:'Epic'},{t:'Element',v:'Fire'},{t:'Level',v:'Max'}] },
+  { id:3, name:'Neon Wave #892', col:'Neon Tides', emoji:'🌊', bg:'bg-3', price:'430 CRO', usd:'~$107', attrs:[{t:'Rarity',v:'Rare'},{t:'Color',v:'Cyan'},{t:'Wave',v:'Big'}] },
+  { id:4, name:'VoltPunk #012', col:'VoltPunks', emoji:'⚡', bg:'bg-1', price:'1,200 CRO', usd:'~$300', attrs:[{t:'Rarity',v:'Epic'},{t:'Accessory',v:'Shades'},{t:'Skin',v:'Neon'}] },
+  { id:5, name:'Star Child #303', col:'Cronos Cosmos', emoji:'⭐', bg:'bg-5', price:'670 CRO', usd:'~$167', attrs:[{t:'Rarity',v:'Uncommon'},{t:'Aura',v:'Gold'},{t:'Eyes',v:'Galaxy'}] },
+  { id:6, name:'Shadow Scale #88', col:'CRO Dragons', emoji:'🖤', bg:'bg-4', price:'980 CRO', usd:'~$245', attrs:[{t:'Rarity',v:'Rare'},{t:'Element',v:'Shadow'},{t:'Wings',v:'Dark'}] },
+  { id:7, name:'Tide Caller #500', col:'Neon Tides', emoji:'🫧', bg:'bg-3', price:'520 CRO', usd:'~$130', attrs:[{t:'Rarity',v:'Uncommon'},{t:'Power',v:'Water'},{t:'Glow',v:'Blue'}] },
+  { id:8, name:'Arc Punk #777', col:'VoltPunks', emoji:'🟣', bg:'bg-6', price:'1,800 CRO', usd:'~$450', attrs:[{t:'Rarity',v:'Legendary'},{t:'Body',v:'Chrome'},{t:'Hat',v:'Arc'}] },
+];
+
+function renderNFTs(container, list) {
+  const el = document.getElementById(container);
+  el.innerHTML = list.map(n => `
+    <div class="nft-card" onclick="openModal(${n.id})">
+      <div class="nft-img ${n.bg}" style="font-size:3.5rem">${n.emoji}</div>
+      <div class="nft-info">
+        <div class="nft-col-name">${n.col}</div>
+        <div class="nft-name">${n.name}</div>
+        <div class="nft-price-row">
+          <div class="nft-price">${n.price}</div>
+          <button class="nft-buy-btn" onclick="event.stopPropagation()">Buy</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+renderNFTs('home-nft-grid', nfts);
+renderNFTs('explore-nft-grid', nfts);
+
+// ---- CHIP FILTER ----
+document.querySelectorAll('.chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+  });
+});
+
+// ---- PAGES ----
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ---- MODAL ----
+function openModal(id) {
+  const n = nfts.find(x => x.id === id);
+  document.getElementById('modal-img').className = 'modal-img ' + n.bg;
+  document.getElementById('modal-img').innerHTML = `<div style="font-size:5rem">${n.emoji}</div>`;
+  document.getElementById('modal-col').textContent = n.col;
+  document.getElementById('modal-name').textContent = n.name;
+  document.getElementById('modal-price').textContent = n.price;
+  document.getElementById('modal-price-usd').textContent = n.usd;
+  document.getElementById('modal-attrs').innerHTML = n.attrs.map(a =>
+    `<div class="attr"><span class="attr-trait">${a.t}</span><span class="attr-val">${a.v}</span></div>`
+  ).join('');
+  document.getElementById('nft-modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('nft-modal').classList.remove('show');
+}
+
+document.getElementById('nft-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ---- WALLET ----
+function showWalletModal() {
+  document.getElementById('wallet-modal').classList.add('show');
+}
+
+function closeWalletModal() {
+  document.getElementById('wallet-modal').classList.remove('show');
+}
+
+function connectWallet(name) {
+  closeWalletModal();
+  document.querySelector('.btn-ghost').textContent = '0x3f4a...b9c2';
+  document.querySelector('.btn-ghost').style.color = 'var(--accent)';
+}
+
+document.getElementById('wallet-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeWalletModal();
+});
+
+// ---- LAUNCH STEPS ----
+let currentStep = 1;
+
+function goStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('step-' + i).style.display = i === n ? 'block' : 'none';
+    const btn = document.getElementById('step-btn-' + i);
+    btn.classList.remove('active','done');
+    if (i === n) btn.classList.add('active');
+    if (i < n) btn.classList.add('done');
+  });
+
+  if (n === 3) fillReview();
+  currentStep = n;
+}
+
+function fillReview() {
+  const get = id => document.getElementById(id)?.value || '—';
+  document.getElementById('r-name').textContent = get('col-name') || '—';
+  document.getElementById('r-symbol').textContent = get('col-symbol') || '—';
+  document.getElementById('r-cat').textContent = get('col-cat');
+  document.getElementById('r-supply').textContent = get('max-supply') ? Number(get('max-supply')).toLocaleString() : '—';
+  document.getElementById('r-price').textContent = get('mint-price') ? get('mint-price') + ' CRO' : '—';
+  document.getElementById('r-royalty').textContent = document.getElementById('royalty').value + '%';
+  document.getElementById('r-per-wallet').textContent = get('max-per-wallet') || 'Unlimited';
+}
+
+function deploy() {
+  const btn = document.querySelector('.btn-deploy');
+  btn.textContent = '⏳ Deploying to Cronos…';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    const addr = '0x' + [...Array(40)].map(() => Math.floor(Math.random()*16).toString(16)).join('').toUpperCase();
+    document.getElementById('success-addr').textContent = addr.slice(0,6) + '...' + addr.slice(-4);
+    document.getElementById('success-overlay').classList.add('show');
+    btn.textContent = 'Deploy to Cronos Mainnet';
+    btn.disabled = false;
+  }, 2800);
+}
+
+function closeSuccess() {
+  document.getElementById('success-overlay').classList.remove('show');
+  showPage('explore');
+}
+
+function copyAddress() {
+  const addr = document.getElementById('success-addr').textContent;
+  navigator.clipboard?.writeText(addr);
+  const btn = document.querySelector('.success-overlay .btn-ghost');
+  btn.textContent = '✓ Copied!';
+  setTimeout(() => btn.textContent = 'Copy Contract', 2000);
+}
+
+// ---- ROYALTY SLIDER ----
+function updateRoyalty(val) {
+  document.getElementById('royalty-display').textContent = val + '%';
+  document.getElementById('royalty').style.setProperty('--val', (val / 15 * 100) + '%');
+}
+updateRoyalty(5);
+
+// ---- TOGGLES ----
+function toggle(id) {
+  document.getElementById(id).classList.toggle('on');
+}
+
+// ---- UPLOAD ----
+function triggerUpload(id) {
+  document.getElementById(id).click();
+}
+
+function handleUpload(input, zoneId) {
+  const zone = document.getElementById(zoneId);
+  if (input.files[0]) {
+    zone.querySelector('.upload-title').textContent = '✅ ' + input.files[0].name;
+    zone.style.borderColor = 'rgba(0,212,255,0.5)';
+    zone.style.background = 'rgba(0,212,255,0.06)';
+  }
+}
+
+// ---- SEARCH ----
+document.getElementById('search-input').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  const filtered = nfts.filter(n => n.name.toLowerCase().includes(q) || n.col.toLowerCase().includes(q));
+  renderNFTs('explore-nft-grid', filtered);
+});
+</script>
+</body>
+</html>
